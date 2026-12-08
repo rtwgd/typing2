@@ -12,11 +12,143 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=M+PLUS+1+Code:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-CMu_CWEG-v857a135.js"></script>
+    <script type="module" crossorigin src="./assets/index-CMu_CWEG-tutorial-v1.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BiFvouwG.css">
   </head>
   <body class="bg-[#323437] text-[#d1d0c5]">
     <div id="root"></div>
+    <button id="optimization-tutorial-button" type="button" aria-haspopup="dialog" aria-controls="optimization-tutorial" style="position:fixed;right:16px;bottom:16px;z-index:80;border:1px solid #e2b714;border-radius:12px;background:#e2b714;color:#1e2022;padding:10px 14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer">
+      最適化チュートリアル
+    </button>
+    <div id="optimization-tutorial" role="dialog" aria-modal="true" aria-label="ローマ字最適化チュートリアル" hidden style="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);padding:16px;overflow:auto">
+      <div style="max-width:760px;margin:20px auto;background:#2c2e31;border:1px solid #444649;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.5)">
+        <div style="position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #444649;background:#2c2e31;border-radius:16px 16px 0 0">
+          <div>
+            <div style="color:#e2b714;font-size:12px;font-weight:700">ローマ字最適化チュートリアル</div>
+            <div id="tutorial-title" style="margin-top:4px;color:#d1d0c5;font-size:18px;font-weight:700"></div>
+          </div>
+          <button id="tutorial-close" type="button" style="border:0;border-radius:8px;background:#1f2022;color:#d1d0c5;padding:8px 12px;cursor:pointer">閉じる</button>
+        </div>
+        <div style="padding:20px">
+          <div id="tutorial-progress" style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-bottom:16px"></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+            <div style="background:#202225;border:1px solid #383a3d;border-radius:12px;padding:14px">
+              <div style="color:#8e9094;font-size:12px">対象・かな</div>
+              <div id="tutorial-kana" style="margin-top:6px;color:#d1d0c5;font-size:24px;font-weight:700"></div>
+            </div>
+            <div style="background:#202225;border:1px solid #383a3d;border-radius:12px;padding:14px">
+              <div style="color:#8e9094;font-size:12px">運指目安</div>
+              <div id="tutorial-finger" style="margin-top:8px;color:#e2b714;font-size:14px;font-weight:700"></div>
+            </div>
+          </div>
+          <p id="tutorial-explanation" style="min-height:72px;margin:16px 0;color:#d1d0c5;font-size:14px;line-height:1.9"></p>
+          <div style="margin-bottom:18px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="color:#8e9094;font-size:12px">標準表記</span>
+              <span id="tutorial-standard" style="border-radius:8px;background:#1f2022;padding:7px 11px;color:#d1d0c5;font-family:monospace"></span>
+              <span style="margin-left:4px;color:#8e9094;font-size:12px">代替候補</span>
+              <span id="tutorial-alternatives" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+            </div>
+          </div>
+          <div style="background:#26282b;border:1px solid #444649;border-radius:12px;padding:14px">
+            <div style="color:#8e9094;font-size:12px;margin-bottom:8px">練習：標準表記または代替候補を入力</div>
+            <div id="tutorial-practice" style="text-align:center;margin-bottom:12px;color:#d1d0c5;font-size:22px;font-weight:700"></div>
+            <div style="display:flex;gap:8px">
+              <input id="tutorial-answer" type="text" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;border:1px solid #444649;border-radius:8px;background:#1f2022;color:#d1d0c5;padding:10px;font-family:monospace;outline:none" />
+              <button id="tutorial-check" type="button" style="border:0;border-radius:8px;background:#e2b714;color:#1e2022;padding:10px 14px;font-weight:700;cursor:pointer">判定</button>
+            </div>
+            <div id="tutorial-result" style="min-height:20px;margin-top:10px;color:#e2b714;font-size:14px"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:18px">
+            <button id="tutorial-prev" type="button" style="border:0;border-radius:8px;background:#1f2022;color:#d1d0c5;padding:9px 14px;cursor:pointer">前へ</button>
+            <button id="tutorial-next" type="button" style="border:0;border-radius:8px;background:#e2b714;color:#1e2022;padding:9px 14px;font-weight:700;cursor:pointer">次へ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const lessons = [
+          {title:"基本と運指",kana:"き（ki）",standard:"ki",alternatives:["キ + I候補","交互打鍵"],finger:"K：右中指、I：右中指。基本は同指ではなく配列上の位置を確認",explanation:"ローマ字最適化は、ひらがなを短く打つだけでなく、同じ指の連打を避けたり、左右の手を交互に使える別表記を選ぶ方法です。まず標準表記を確実にし、慣れて候補を増やします。",practice:"き",accepted:["ki"]},
+          {title:"K・C系の置き換え",kana:"か・き・く・け・こ",standard:"ka ki ku ke ko",alternatives:["ca","ci","cu","ce","co"],finger:"K：右中指、C：左人差指、A/U/E/O：右手側",explanation:"か行は ka/ki/ku/ke/ko が基本です。c を使う ca・ci・cu・ce・co は左人差指寄りの代替候補です。配列と運指の負担を比べて選びます。",practice:"か",accepted:["ka","ca"]},
+          {title:"し・ち・つ",kana:"し・ち・つ",standard:"shi / chi / tsu",alternatives:["si","ci","ti","tu"],finger:"S/C：左人差指、T：左薬指、I/U：右中指寄り",explanation:"しは shi、ち・は chi、つは tsu が標準です。si・ci・ti・tu など短い候補もありますが、どちらが速いかは指移動ではなく全体のリズムで判断します。",practice:"し",accepted:["shi","si","ci"]},
+          {title:"ふ・ファ系列",kana:"ふ・ふぁ・ふぃ・ふぇ・ふぉ",standard:"fu / fa fi fe fo",alternatives:["hu","fwa","fwi","fwe","fwo","fa","fi","fe","fo"],finger:"F/H：左人差指、U/I/E/O：右手",explanation:"ふは fu が標準ですが hu も候補です。ふぁ・ふぃ・ふぇ・ふぉは fa/fwa/fwi/fwe/fwo など複数の表記があります。",practice:"ふぁ",accepted:["fa","fwa","hwa","hua"]},
+          {title:"じ・ぢ・づ",kana:"じ・じゃ・じゅ・じょ",standard:"ji / ja ju jo",alternatives:["zi","zya","zyu","zyo","jya","jyu","jyo"],finger:"J：右人差指、Z：左人差指、Y：右薬指",explanation:"じは ji または zi、じゃ・じゅ・じょは ja/ju/jo が基本です。zya・zyu・zyo、jya・jyu・jyo は拗音の代替候補です。",practice:"じゃ",accepted:["ja","zya","jya"]},
+          {title:"しゃ・しゅ・しょ",kana:"しゃ・しゅ・しょ",standard:"sha / shu / sho",alternatives:["sya","syu","syo"],finger:"S：左人差指、H：右人差指、Y：右薬指",explanation:"しゃは sha または sya、しゅは shu または syu、しょは sho または syo です。左右の手を交互に使える候補を練習します。",practice:"しゃ",accepted:["sha","sya"]},
+          {title:"ちゃ・ちゅ・ちょ",kana:"ちゃ・ちゅ・ちょ",standard:"cha / chu / cho",alternatives:["tya","tyu","tyo","cya","cyu","cyo"],finger:"C/T：左人差指、H：右人差指、Y：右薬指",explanation:"ちゃは cha・tya・cya、ちゅは chu・tyu・cyu、ちょは cho・tyo・cyo が候補です。ひとつの形だけでなく、配列上の代替を覚えます。",practice:"ちゃ",accepted:["cha","tya","cya"]},
+          {title:"きゃ・ぎゅ・くょなど",kana:"拗音の拡張表記",standard:"kya / gyu / kyo",alternatives:["qya","qyu","qyo","gya","gyu","gyo"],finger:"K/Q/G：左側、Y：右薬指",explanation:"きゃ・ぎゅ・くょなどの拡張候補には q・g・y を組み合わせます。よく使う語で左右交互や指移動を比較しながら練習します。",practice:"くょ",accepted:["kyo","qyo"]},
+          {title:"小書き文字",kana:"ぁぃぅぇぉ・ゃゅょ",standard:"xa xi xu xe xo",alternatives:["la","li","lu","le","lo","lya","lyu","lyo","xya","xyu","xyo"],finger:"X/L：左薬指付近、母音：右手側",explanation:"小書き文字は x 系と l 系があります。xa と la、xya と lya のように、配列上の指移動が小さい候補を選びます。",practice:"ぇ",accepted:["xe","le","lye","xye"]},
+          {title:"促音「っ」",kana:"っ＋次の子音",standard:"ltu / xtu",alternatives:["ltsu","xtsu","kka","tta","ppa","次の子音を重ねる"],finger:"L/X：左薬指付近、次の子音：右手または左手",explanation:"っは ltu・xtu・ltsu・xtsu が基本です。例えば っかは ltu＋ka、xtu＋ka、または kka など候補があります。次の文字との組み合わせで同じ指を避けます。",practice:"っか",accepted:["ltuka","xtuka","ltsuka","xtsuka","kka","tka","caka"]},
+          {title:"撥音「ん」",kana:"ん＋母音・子音・語尾",standard:"n / nn",alternatives:["n'","xn","n＋次の文字回避"],finger:"N：右人差指、'：右小指付近",explanation:"んは語末の n が基本です。語中で次が母音・y・nの場合は nn・n'・xn など衝突を避ける表記を使います。",practice:"んあ",accepted:["n'a","nna","nnna","xna","xna"]},
+          {title:"ウ・ヰ・ヱ・ヴ系",kana:"うぃ・うぇ・ゐ・ゑ・ヴ",standard:"wi / we / vu",alternatives:["whi","whe","wha","wu","whu","va","vi","ve","vo"],finger:"W/V：左薬指・左人差指、U/I/E/O：右手",explanation:"うぃ・うぇ・ゐ・ゑ・ヴには whi・whe・wi・we・vu・va・vi・ve・vo などの候補があります。標準と代替表記を比較して学びます。",practice:"うぃ",accepted:["wi","whi"]}
+        ];
+        let lessonIndex = 0;
+        const dialog = document.getElementById("optimization-tutorial");
+        const title = document.getElementById("tutorial-title");
+        const progress = document.getElementById("tutorial-progress");
+        const kana = document.getElementById("tutorial-kana");
+        const finger = document.getElementById("tutorial-finger");
+        const explanation = document.getElementById("tutorial-explanation");
+        const standard = document.getElementById("tutorial-standard");
+        const alternatives = document.getElementById("tutorial-alternatives");
+        const practice = document.getElementById("tutorial-practice");
+        const answer = document.getElementById("tutorial-answer");
+        const result = document.getElementById("tutorial-result");
+        const prev = document.getElementById("tutorial-prev");
+        const next = document.getElementById("tutorial-next");
+
+        function openDialog() { dialog.hidden = false; document.body.style.overflow = "hidden"; renderLesson(); }
+        function closeDialog() { dialog.hidden = true; document.body.style.overflow = ""; }
+        function normalize(value) { return value.trim().toLowerCase().replace(/[\s　]+/g,""); }
+        function renderLesson() {
+          const lesson = lessons[lessonIndex];
+          title.textContent = `${lessonIndex + 1} / ${lessons.length}  ${lesson.title}`;
+          kana.textContent = lesson.kana;
+          finger.textContent = lesson.finger;
+          explanation.textContent = lesson.explanation;
+          standard.textContent = lesson.standard;
+          alternatives.textContent = "";
+          lesson.alternatives.forEach((item, index) => {
+            const chip = document.createElement("span");
+            chip.textContent = item;
+            chip.style.cssText = "border:1px solid rgba(226,183,20,.45);border-radius:8px;padding:6px 9px;color:#e2b714;font-family:monospace;font-size:13px";
+            alternatives.appendChild(chip);
+          });
+          practice.textContent = lesson.practice;
+          answer.value = "";
+          answer.placeholder = `例: ${lesson.accepted[0]}`;
+          result.textContent = "";
+          prev.disabled = lessonIndex === 0;
+          prev.style.opacity = prev.disabled ? ".4" : "1";
+          next.textContent = lessonIndex === lessons.length - 1 ? "完了" : "次へ";
+          progress.textContent = "";
+          lessons.forEach((item, index) => {
+            const bar = document.createElement("button");
+            bar.type = "button";
+            bar.title = item.title;
+            bar.style.cssText = `height:6px;border:0;border-radius:6px;padding:0;cursor:pointer;background:${index === lessonIndex ? "#e2b714" : index < lessonIndex ? "#646669" : "#444649"}`;
+            bar.addEventListener("click", () => { lessonIndex = index; renderLesson(); });
+            progress.appendChild(bar);
+          });
+        }
+        function checkAnswer() {
+          const lesson = lessons[lessonIndex];
+          const value = normalize(answer.value);
+          if (!value) { result.textContent = "練習を入力してください。"; return; }
+          const accepted = lesson.accepted.some(item => normalize(item) === value);
+          result.textContent = accepted ? "正解：運指と候補を確認できました。" : `もう一度。候補は「${lesson.accepted.join(" / ")}」です。`;
+          result.style.color = accepted ? "#86efac" : "#e2b714";
+        }
+        document.getElementById("optimization-tutorial-button").addEventListener("click", openDialog);
+        document.getElementById("tutorial-close").addEventListener("click", closeDialog);
+        dialog.addEventListener("click", event => { if (event.target === dialog) closeDialog(); });
+        document.getElementById("tutorial-check").addEventListener("click", checkAnswer);
+        answer.addEventListener("keydown", event => { if (event.key === "Enter") checkAnswer(); });
+        prev.addEventListener("click", () => { if (lessonIndex > 0) { lessonIndex--; renderLesson(); } });
+        next.addEventListener("click", () => { if (lessonIndex < lessons.length - 1) { lessonIndex++; renderLesson(); } else closeDialog(); });
+        document.addEventListener("keydown", event => { if (event.key === "Escape" && !dialog.hidden) closeDialog(); });
+      })();
+    </script>
   </body>
 </html>
 
